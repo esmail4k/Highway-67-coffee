@@ -227,6 +227,15 @@ def init():
             d.execute("UPDATE products SET price_fils=2000,discount_percent=0 WHERE id='acai_smoothie'")
             d.execute("UPDATE promos SET discount_percent=25,subtitle='سموذي أساي — 15 بدل 20 درهم' WHERE product_id='acai_smoothie' AND mode='last_hour'")
             d.execute('INSERT INTO site_migrations(key) VALUES(?)',(acai_price_key,))
+        # Apply the owner's new regular Acai Smoothie price once.
+        acai_new_price_key='acai_25_aed_20261130'
+        if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(acai_new_price_key,)).fetchone():
+            d.execute("UPDATE products SET price_fils=2500 WHERE id='acai_smoothie'")
+            d.execute("""UPDATE promos SET subtitle=CASE WHEN discount_percent=25
+                THEN 'سموذي أساي — 18.75 بدل 25 درهم' ELSE 'خصم آخر ساعة على سموذي أساي' END
+                WHERE product_id='acai_smoothie' AND mode='last_hour'
+                AND subtitle='سموذي أساي — 15 بدل 20 درهم'""")
+            d.execute('INSERT INTO site_migrations(key) VALUES(?)',(acai_new_price_key,))
         # The initial photo replacement runs once, then all owner photo edits are preserved.
         acai_image_key='acai_original_photo_one_time_2026_11_08'
         if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(acai_image_key,)).fetchone():
