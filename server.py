@@ -276,6 +276,12 @@ def init():
                     VALUES(?,?,?,?,?,1,0,0)""",
                     ('smurfs_cake','كيكة السنافر','Desserts',1699,'smurfs-cake.png'))
             d.execute('INSERT INTO site_migrations(key) VALUES(?)',(cake_key,))
+        # Apply the owner's updated Smurfs Cake price to existing databases once.
+        cake_price_key='smurfs_cake_2699_2026_11_30'
+        if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(cake_price_key,)).fetchone():
+            d.execute("""UPDATE products SET price_fils=2699
+                WHERE id='smurfs_cake' OR name IN ('كيكة السنافر','كيك السنافر')""")
+            d.execute('INSERT INTO site_migrations(key) VALUES(?)',(cake_price_key,))
         # DSI begins as unavailable until the owner supplies a price.
         d.execute("INSERT OR IGNORE INTO products(id,name,category,price_fils,image,available) VALUES(?,?,?,?,?,0)",
                   ('dsi','DSI','Other',0,'iced.webp'))
