@@ -51,7 +51,28 @@ CATEGORIES={'Hot Drinks','Cold Drinks','Croissants','Desserts','Other'}
 
 def utcnow():return datetime.now(timezone.utc).isoformat(timespec='seconds')
 def localnow():return datetime.now(UAE)
-STORE=DurableSQLite(DB,os.environ.get('DATABASE_URL',''),LOCK)
+DATABASE_OFFLINE=False
+if os.environ.get('RENDER') and os.environ.get('DATABASE_URL'):
+    import psycopg
+    try:
+        STORE=DurableSQLite(DB,os.environ['DATABASE_URL'],LOCK)
+    except psycopg.OperationalError:
+        # Show a temporary read-only catalog if the remote database is unreachable.
+        # Never overwrite the original database or accept orders into ephemeral storage.
+        import tempfile
+        DATABASE_OFFLINE=True
+        REAL_ORDERS=False
+        MENU_ONLY=True
+        OWNER_PANEL_ENABLED=False
+        STAFF_PANEL_ENABLED=False
+        STAFF_PASS=''
+        _offline_catalog_dir=tempfile.TemporaryDirectory(prefix='highway67-offline-')
+        DATA=Path(_offline_catalog_dir.name)
+        DB=DATA/'catalog.sqlite3'
+        STORE=DurableSQLite(DB,'',LOCK)
+        print('Database unavailable: temporary read-only catalog enabled; orders and management disabled.',flush=True)
+else:
+    STORE=DurableSQLite(DB,os.environ.get('DATABASE_URL',''),LOCK)
 def con():
     return STORE.connect()
 
@@ -733,6 +754,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(buf)));self.common();self.end_headers();self.wfile.write(buf)
     def do_POST(self):
         path=urlsplit(self.path).path
+        if DATABASE_OFFLINE:return self.sendj(503,{'error':'نظام الطلبات متوقف مؤقتاً — يرجى التواصل مع المقهى'})
         if MENU_ONLY and path not in ('/api/orders','/api/feedback') and not (STAFF_PANEL_ENABLED and path.startswith('/api/staff/')) and not (OWNER_PANEL_ENABLED and path.startswith('/api/owner/')):
             return self.sendj(503,{'error':'هذه الخدمة متوقفة حالياً'})
         if not self.same_origin():return self.sendj(403,{'error':'مصدر الطلب غير مسموح'})
