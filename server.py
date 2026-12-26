@@ -235,28 +235,24 @@ def init():
             d.execute('UPDATE products SET price_fils=1200 WHERE id=?',('nutella',))
             d.execute('UPDATE products SET price_fils=1300,name=? WHERE id=?',('كرواسون جبس جبن','chips'))
             d.execute('INSERT INTO site_migrations(key) VALUES(?)',(menu_key,))
-        # Acai smoothie is 20 AED normally and 15 AED in the last-hour offer.
+        # The regular Acai Smoothie price is AED 25. Never seed an automatic offer.
         d.execute("INSERT OR IGNORE INTO products(id,name,category,price_fils,image,available) VALUES(?,?,?,?,?,1)",
-                  ('acai_smoothie','سموذي أساي','Cold Drinks',2000,'acai-original-white.jpg'))
-        if not d.execute("SELECT 1 FROM promos WHERE product_id='acai_smoothie' AND mode='last_hour'").fetchone():
-            d.execute("""INSERT INTO promos(title,subtitle,product_id,mode,days,start_time,end_time,discount_percent,enabled)
-                         VALUES(?,?,?,?,?,?,?,?,1)""",
-                      ('خصم مميز - آخر ساعة','سموذي أساي — 15 بدل 20 درهم','acai_smoothie','last_hour','[0,1,2,3,4,5,6]','00:00','23:59',25))
-        # Apply the owner's November 12 price change once, without resetting later edits.
+                  ('acai_smoothie','سموذي أساي','Cold Drinks',2500,'acai-original-white.jpg'))
+        # Preserve earlier migration markers and apply the latest owner-confirmed price.
         acai_price_key='acai_20_aed_20261112'
         if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(acai_price_key,)).fetchone():
-            d.execute("UPDATE products SET price_fils=2000,discount_percent=0 WHERE id='acai_smoothie'")
-            d.execute("UPDATE promos SET discount_percent=25,subtitle='سموذي أساي — 15 بدل 20 درهم' WHERE product_id='acai_smoothie' AND mode='last_hour'")
             d.execute('INSERT INTO site_migrations(key) VALUES(?)',(acai_price_key,))
-        # Apply the owner's new regular Acai Smoothie price once.
         acai_new_price_key='acai_25_aed_20261130'
         if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(acai_new_price_key,)).fetchone():
             d.execute("UPDATE products SET price_fils=2500 WHERE id='acai_smoothie'")
-            d.execute("""UPDATE promos SET subtitle=CASE WHEN discount_percent=25
-                THEN 'سموذي أساي — 18.75 بدل 25 درهم' ELSE 'خصم آخر ساعة على سموذي أساي' END
-                WHERE product_id='acai_smoothie' AND mode='last_hour'
-                AND subtitle='سموذي أساي — 15 بدل 20 درهم'""")
             d.execute('INSERT INTO site_migrations(key) VALUES(?)',(acai_new_price_key,))
+        # Remove the automatic last-hour discount from existing menus. Do not delete
+        # records or change order snapshots, and preserve future owner-managed offers.
+        acai_no_auto_promo_key='acai_disable_default_last_hour_20261226'
+        if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(acai_no_auto_promo_key,)).fetchone():
+            d.execute("UPDATE products SET price_fils=2500,discount_percent=0 WHERE id='acai_smoothie'")
+            d.execute("UPDATE promos SET enabled=0 WHERE product_id='acai_smoothie' AND mode='last_hour'")
+            d.execute('INSERT INTO site_migrations(key) VALUES(?)',(acai_no_auto_promo_key,))
         # The initial photo replacement runs once, then all owner photo edits are preserved.
         acai_image_key='acai_original_photo_one_time_2026_11_08'
         if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(acai_image_key,)).fetchone():
@@ -411,6 +407,8 @@ def parse_local(s):
 def current_promo(p,now_local):
     try:
         if not p['enabled']:return None
+        if p['mode']=='last_hour' and p['product_id']=='acai_smoothie':
+            return None  # Retired automatic offer; never apply it even from an older snapshot.
         if p['mode']=='last_hour':
             # Fixed daily closing time: 11:00 PM UAE local time.
             end=now_local.replace(hour=23,minute=0,second=0,microsecond=0)
