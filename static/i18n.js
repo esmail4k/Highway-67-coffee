@@ -343,7 +343,7 @@
     ['الساندويشات','Sandwiches'],['ساندويشات','Sandwiches'],['كلاسيك كرانش','Classic Crunch'],
     ['الأكثر طلباً','Best Sellers'],['جديد الآن','New Arrival'],['اطلب الآن','Order Now'],
     ['دجاج مقرمش، جبن أمريكي ذايب وخبز محمّص. جرّبه اليوم!','Crispy chicken, melted American cheese and toasted bread. Try it today!'],
-    ['صوص حار (على جنب)','Spicy Sauce (on the side)'],['إكسترا جبن','Extra Cheese'],
+    ['صوص حار (على جنب)','Spicy Sauce (on the side)'],['صوص حار','Spicy Sauce'],['+ صوص حار','+ Spicy Sauce'],['+ صوص حار، + إكسترا جبن','+ Spicy Sauce, + Extra Cheese'],['+ إكسترا جبن، + صوص حار','+ Extra Cheese, + Spicy Sauce'],['إكسترا جبن','Extra Cheese'],
     ['يقدم في علبة منفصلة على جنب','Served in a separate container on the side'],
     ['شريحتان من الجبن الأمريكي بدل شريحة واحدة','Two slices of American cheese instead of one'],
     ['خصص ساندويشك','Customize your sandwich'],['اختار إضافات الساندويش','Choose your sandwich extras'],
