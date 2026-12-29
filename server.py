@@ -318,7 +318,7 @@ def init():
                 (id,name,category,price_fils,image,available,discount_percent,promo_only,new_until)
                 VALUES(?,?,?,?,?,1,0,0,?)""",
                 ('classic_crunch','كلاسيك كرانش','Sandwiches',1699,'classic-crunch.webp',launch_end))
-            for addon_name in ('Spicy Sauce','إكسترا جبن'):
+            for addon_name in ('صوص حار','إكسترا جبن'):
                 if not d.execute('SELECT 1 FROM product_addons WHERE product_id=? AND name=?',('classic_crunch',addon_name)).fetchone():
                     d.execute('INSERT INTO product_addons(product_id,name,price_fils,max_qty,enabled) VALUES(?,?,?,?,1)',
                               ('classic_crunch',addon_name,200,1))
@@ -329,6 +329,11 @@ def init():
             d.execute("UPDATE product_addons SET name=? WHERE product_id=? AND name=?",
                       ('Spicy Sauce','classic_crunch','صوص حار (على جنب)'))
             d.execute('INSERT INTO site_migrations(key) VALUES(?)',(spicy_label_key,))
+        spicy_arabic_key='classic_crunch_spicy_sauce_bilingual_20261229'
+        if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(spicy_arabic_key,)).fetchone():
+            d.execute("UPDATE product_addons SET name=? WHERE product_id=? AND name=?",
+                      ('صوص حار','classic_crunch','Spicy Sauce'))
+            d.execute('INSERT INTO site_migrations(key) VALUES(?)',(spicy_arabic_key,))
         # DSI begins as unavailable until the owner supplies a price.
         d.execute("INSERT OR IGNORE INTO products(id,name,category,price_fils,image,available) VALUES(?,?,?,?,?,0)",
                   ('dsi','DSI','Other',0,'iced.webp'))
@@ -601,14 +606,14 @@ class Handler(BaseHTTPRequestHandler):
         path=parsed.path
         # QR URL stays exactly the same. A redirect to a versioned query bypasses
         # stale in-app browser copies of the previous public menu HTML.
-        if path=='/' and parse_qs(parsed.query).get('hw67')!=['v10']:
+        if path=='/' and parse_qs(parsed.query).get('hw67')!=['v11']:
             self.send_response(302)
-            self.send_header('Location','/?hw67=v10')
+            self.send_header('Location','/?hw67=v11')
             self.common()
             self.end_headers()
             return
         if path=='/api/version':
-            return self.sendj(200,{'site':'highway67','design':'v10','orders_enabled':REAL_ORDERS,'menu_only':MENU_ONLY,'staff_panel_enabled':STAFF_PANEL_ENABLED,'owner_panel_enabled':OWNER_PANEL_ENABLED})
+            return self.sendj(200,{'site':'highway67','design':'v11','orders_enabled':REAL_ORDERS,'menu_only':MENU_ONLY,'staff_panel_enabled':STAFF_PANEL_ENABLED,'owner_panel_enabled':OWNER_PANEL_ENABLED})
         if MENU_ONLY and ((path in ('/owner','/owner/','/owner.html') and not OWNER_PANEL_ENABLED) or (path in ('/staff','/staff/','/staff.html') and not STAFF_PANEL_ENABLED) or (path.startswith('/api/') and path not in ('/api/products','/api/shift','/api/version') and not (STAFF_PANEL_ENABLED and path.startswith('/api/staff/')) and not (OWNER_PANEL_ENABLED and path.startswith('/api/owner/')))):
             return self.sendj(404,{'error':'غير متاح'})
         if path=='/healthz':return self.sendj(200,{'ok':True,'time':utcnow()})
