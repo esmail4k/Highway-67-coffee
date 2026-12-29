@@ -47,7 +47,7 @@ ATTEMPTS=defaultdict(deque)
 PBKDF2_ITERATIONS=320000
 # Confirmed Highway 67 menu prices (AED), November 2026.
 SEED=[('espresso','إسبريسو','Hot Drinks',12.00,'hot.webp'),('cortado','كورتادو','Hot Drinks',12.50,'hot.webp'),('flat','فلات وايت','Hot Drinks',13.50,'hot.webp'),('latte','لاتيه','Hot Drinks',15.99,'hot.webp'),('cap','كابتشينو','Hot Drinks',13.50,'hot.webp'),('americano','أمريكانو','Hot Drinks',12.99,'hot.webp'),('spanish','إسبانيش لاتيه','Hot Drinks',16.99,'hot.webp'),('mojito','موهيتو','Cold Drinks',15.99,'cold-1.webp'),('colorado','كولورادو','Cold Drinks',15.99,'cold-2.webp'),('icedlatte','لاتيه مثلج','Cold Drinks',15.99,'iced.webp'),('icedspanish','سبانيش مثلج','Cold Drinks',16.99,'iced.webp'),('coldbrew','كولد برو','Cold Drinks',15.99,'iced.webp'),('icedamericano','أمريكانو مثلج','Cold Drinks',15.99,'iced.webp'),('vanilla','لاتيه مثلج بالفانيلا','Cold Drinks',15.99,'iced.webp'),('plain','كرواسون سادة','Croissants',10,'cheese.webp'),('cheese','كرواسون جبن','Croissants',12,'cheese.webp'),('nutella','كرواسون نوتيلا','Croissants',12,'nutella.webp'),('chips','كرواسون جبس جبن','Croissants',13,'chips.webp')]
-CATEGORIES={'Hot Drinks','Cold Drinks','Croissants','Desserts','Other'}
+CATEGORIES={'Hot Drinks','Cold Drinks','Croissants','Sandwiches','Desserts','Other'}
 
 def utcnow():return datetime.now(timezone.utc).isoformat(timespec='seconds')
 def localnow():return datetime.now(UAE)
@@ -168,6 +168,7 @@ def init():
         # Safe migration from v4 if its database is supplied in DATA_DIR.
         add_column(d,'products','discount_percent','INTEGER NOT NULL DEFAULT 0')
         add_column(d,'products','promo_only','INTEGER NOT NULL DEFAULT 0')
+        add_column(d,'products','new_until','TEXT')
         for col,ddl in [('label',"TEXT NOT NULL DEFAULT ''"),('notes',"TEXT NOT NULL DEFAULT ''"),('hidden_for_staff','INTEGER NOT NULL DEFAULT 0')]:add_column(d,'shifts',col,ddl)
         add_column(d,'order_items','original_fils','INTEGER')
         add_column(d,'order_items','syrup','TEXT NOT NULL DEFAULT \'\'')
@@ -308,6 +309,20 @@ def init():
             d.execute("""UPDATE products SET price_fils=2699
                 WHERE id='smurfs_cake' OR name IN ('كيكة السنافر','كيك السنافر')""")
             d.execute('INSERT INTO site_migrations(key) VALUES(?)',(cake_price_key,))
+        # Owner-confirmed launch: one regular-price sandwich, two optional extras.
+        # The launch badge expires seven days after first initialization; no sale is created.
+        classic_key='classic_crunch_launch_20261229'
+        if not d.execute('SELECT 1 FROM site_migrations WHERE key=?',(classic_key,)).fetchone():
+            launch_end=(datetime.now(timezone.utc)+timedelta(days=7)).isoformat(timespec='seconds')
+            d.execute("""INSERT OR IGNORE INTO products
+                (id,name,category,price_fils,image,available,discount_percent,promo_only,new_until)
+                VALUES(?,?,?,?,?,1,0,0,?)""",
+                ('classic_crunch','كلاسيك كرانش','Sandwiches',1699,'classic-crunch.webp',launch_end))
+            for addon_name in ('صوص حار (على جنب)','إكسترا جبن'):
+                if not d.execute('SELECT 1 FROM product_addons WHERE product_id=? AND name=?',('classic_crunch',addon_name)).fetchone():
+                    d.execute('INSERT INTO product_addons(product_id,name,price_fils,max_qty,enabled) VALUES(?,?,?,?,1)',
+                              ('classic_crunch',addon_name,200,1))
+            d.execute('INSERT INTO site_migrations(key) VALUES(?)',(classic_key,))
         # DSI begins as unavailable until the owner supplies a price.
         d.execute("INSERT OR IGNORE INTO products(id,name,category,price_fils,image,available) VALUES(?,?,?,?,?,0)",
                   ('dsi','DSI','Other',0,'iced.webp'))
@@ -580,14 +595,14 @@ class Handler(BaseHTTPRequestHandler):
         path=parsed.path
         # QR URL stays exactly the same. A redirect to a versioned query bypasses
         # stale in-app browser copies of the previous public menu HTML.
-        if path=='/' and parse_qs(parsed.query).get('hw67')!=['v7']:
+        if path=='/' and parse_qs(parsed.query).get('hw67')!=['v8']:
             self.send_response(302)
-            self.send_header('Location','/?hw67=v7')
+            self.send_header('Location','/?hw67=v8')
             self.common()
             self.end_headers()
             return
         if path=='/api/version':
-            return self.sendj(200,{'site':'highway67','design':'v7','orders_enabled':REAL_ORDERS,'menu_only':MENU_ONLY,'staff_panel_enabled':STAFF_PANEL_ENABLED,'owner_panel_enabled':OWNER_PANEL_ENABLED})
+            return self.sendj(200,{'site':'highway67','design':'v8','orders_enabled':REAL_ORDERS,'menu_only':MENU_ONLY,'staff_panel_enabled':STAFF_PANEL_ENABLED,'owner_panel_enabled':OWNER_PANEL_ENABLED})
         if MENU_ONLY and ((path in ('/owner','/owner/','/owner.html') and not OWNER_PANEL_ENABLED) or (path in ('/staff','/staff/','/staff.html') and not STAFF_PANEL_ENABLED) or (path.startswith('/api/') and path not in ('/api/products','/api/shift','/api/version') and not (STAFF_PANEL_ENABLED and path.startswith('/api/staff/')) and not (OWNER_PANEL_ENABLED and path.startswith('/api/owner/')))):
             return self.sendj(404,{'error':'غير متاح'})
         if path=='/healthz':return self.sendj(200,{'ok':True,'time':utcnow()})
@@ -727,6 +742,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.sendj(200,result)
         if path in ('/','/staff','/staff/','/owner','/owner/'):
             path={'/':'/index.html','/staff':'/staff.html','/staff/':'/staff.html','/owner':'/owner.html','/owner/':'/owner.html'}[path]
+        # The source image is stored in the repo as base64 text for the contents API.
+        if path=='/assets/classic-crunch.webp':
+            photo_path=ROOT/'classic-crunch.webp.b64'
+            if not photo_path.is_file():return self.sendj(404,{'error':'غير موجود'})
+            buf=base64.b64decode(photo_path.read_text(encoding='ascii').strip(),validate=True)
+            self.send_response(200);self.send_header('Content-Type','image/webp')
+            self.send_header('Content-Length',str(len(buf)));self.common();self.end_headers();self.wfile.write(buf)
+            return
         # Uploaded photos live on durable DATA_DIR, not ephemeral website build files.
         if path.startswith('/assets/uploads/'):
             filename=path.removeprefix('/assets/uploads/')
