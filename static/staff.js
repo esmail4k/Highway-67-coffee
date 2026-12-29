@@ -307,7 +307,7 @@ async function loadFeedback(){
 
 function renderStock(){
  const list=$('stockProducts');
- const categoryNames={'Hot Drinks':'Hot drinks','Cold Drinks':'Cold drinks','Croissants':'Croissants','Desserts':'Desserts','Other':'Other'};
+ const categoryNames={'Hot Drinks':'Hot drinks','Cold Drinks':'Cold drinks','Croissants':'Croissants','Sandwiches':'Sandwiches','Desserts':'Desserts','Other':'Other'};
  const localized=window.highway67Language?.get()==='en';
  list.innerHTML=stockItems.length?stockItems.map(p=>{
   const available=!!p.available;
