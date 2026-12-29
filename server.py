@@ -595,14 +595,14 @@ class Handler(BaseHTTPRequestHandler):
         path=parsed.path
         # QR URL stays exactly the same. A redirect to a versioned query bypasses
         # stale in-app browser copies of the previous public menu HTML.
-        if path=='/' and parse_qs(parsed.query).get('hw67')!=['v8']:
+        if path=='/' and parse_qs(parsed.query).get('hw67')!=['v9']:
             self.send_response(302)
-            self.send_header('Location','/?hw67=v8')
+            self.send_header('Location','/?hw67=v9')
             self.common()
             self.end_headers()
             return
         if path=='/api/version':
-            return self.sendj(200,{'site':'highway67','design':'v8','orders_enabled':REAL_ORDERS,'menu_only':MENU_ONLY,'staff_panel_enabled':STAFF_PANEL_ENABLED,'owner_panel_enabled':OWNER_PANEL_ENABLED})
+            return self.sendj(200,{'site':'highway67','design':'v9','orders_enabled':REAL_ORDERS,'menu_only':MENU_ONLY,'staff_panel_enabled':STAFF_PANEL_ENABLED,'owner_panel_enabled':OWNER_PANEL_ENABLED})
         if MENU_ONLY and ((path in ('/owner','/owner/','/owner.html') and not OWNER_PANEL_ENABLED) or (path in ('/staff','/staff/','/staff.html') and not STAFF_PANEL_ENABLED) or (path.startswith('/api/') and path not in ('/api/products','/api/shift','/api/version') and not (STAFF_PANEL_ENABLED and path.startswith('/api/staff/')) and not (OWNER_PANEL_ENABLED and path.startswith('/api/owner/')))):
             return self.sendj(404,{'error':'غير متاح'})
         if path=='/healthz':return self.sendj(200,{'ok':True,'time':utcnow()})
