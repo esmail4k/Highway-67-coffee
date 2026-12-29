@@ -3,8 +3,11 @@ const $=id=>document.getElementById(id);
 let products=[],promotions=[],selection='all',search='',cart={},cartNotes={},shopOpen=false,banner=0;
 let customizeId=null,customizeSource=null,confirmTimer=null,feedbackToken=null,feedbackOrderId=null,feedbackRating=null,feedbackReasons=new Set();
 let quickRequestId=null,quickRequestFingerprint=null,quickOrderId=null,quickOrderToken=null;
-const groups=[['Hot Drinks','المشروبات الساخنة','i-cup'],['Cold Drinks','المشروبات الباردة','i-cold'],['Croissants','الكرواسون','i-crois'],['Desserts','الحلويات','i-crois'],['Other','أخرى','i-all']];
+const groups=[['Hot Drinks','المشروبات الساخنة','i-cup'],['Cold Drinks','المشروبات الباردة','i-cold'],['Croissants','الكرواسون','i-crois'],['Sandwiches','الساندويشات','i-crois'],['Desserts','الحلويات','i-crois'],['Other','أخرى','i-all']];
 function money(fils){return (Number(fils||0)/100).toFixed(2).replace(/\.00$/,'')+' AED'}
+// Keep the full exact price readable; only the fractional part is slightly smaller.
+function moneyHTML(fils){const [whole,decimal]=(Number(fils||0)/100).toFixed(2).split('.');return '<span class="price-amount" dir="ltr">'+whole+(decimal==='00'?'':'<span class="price-decimal">.'+decimal+'</span>')+' <span class="price-currency">AED</span></span>'}
+function isNew(p){return Boolean(p?.new_until&&Date.parse(p.new_until)>Date.now())}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
 function normalized(s){return String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ً-ْ]/g,'').trim()}
 function img(p){return '/assets/'+String(p.image||'hot.webp').split('/').map(encodeURIComponent).join('/')}
@@ -43,7 +46,7 @@ function renderCards(){
  if(!matches.length)return '';
  const cards=matches.map((p,index)=>{
  const disc=Number(p.effective_discount||0),sale=disc>0;
- return `<article class="product ${id==='Croissants'?'pastry':''} ${p.available?'':'sold-out'}" style="--item-delay:${Math.min(index*45,450)}ms">${sale?`<span class="discountTag">خصم ${disc}%</span>`:''}${!p.available?'<span class="sold-out-tag">غير متوفر</span>':''}<div class="photo"><img loading="lazy" src="${esc(img(p))}" alt="${esc(p.name)}"></div><div class="details"><div class="pname">${esc(p.name)}</div><div class="pricegroup">${sale?`<del class="oldprice">${money(p.price_fils)}</del>`:''}<span class="price ${sale?'saleprice':''}">${money(finalPrice(p))}</span></div><button type="button" class="add" data-add="${esc(p.id)}" ${p.available?'':'disabled aria-disabled="true"'}>${p.available?'+ إضافة':'غير متوفر'}</button></div></article>`}).join('');
+ return `<article class="product ${id==='Croissants'?'pastry':''} ${p.available?'':'sold-out'}" style="--item-delay:${Math.min(index*45,450)}ms">${sale?`<span class="discountTag">خصم ${disc}%</span>`:''}${!p.available?'<span class="sold-out-tag">غير متوفر</span>':''}<div class="photo"><img loading="lazy" src="${esc(img(p))}" alt="${esc(p.name)}"></div><div class="details"><div class="pname">${esc(p.name)}</div>${isNew(p)?'<span class="menu-new-label">جديد الآن</span>':''}<div class="pricegroup">${sale?`<del class="oldprice">${money(p.price_fils)}</del>`:''}<span class="price ${sale?'saleprice':''}">${moneyHTML(finalPrice(p))}</span></div><button type="button" class="add" data-add="${esc(p.id)}" ${p.available?'':'disabled aria-disabled="true"'}>${p.available?'+ إضافة':'غير متوفر'}</button></div></article>`}).join('');
  return `<section class="category" id="cat-${id.replace(/ /g,'-')}"><h2><svg><use href="#${icon}"/></svg>${label}</h2><div class="products ${id==='Croissants'?'pastries':''}">${cards}</div></section>`}).join('');
  $('sections').innerHTML=sections||'<p class="blank">ما حصلنا منتجات بهالبحث</p>';
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(b.dataset.add,b));
@@ -153,23 +156,27 @@ function updateCustomPrice(){
 function openCustomizer(id,source){
  customizeId=id;customizeSource=source;
  const p=products.find(x=>x.id===id);if(!p)return;
- const isAcai=id==='acai_smoothie';
+ const isAcai=id==='acai_smoothie',isSandwich=p.category==='Sandwiches';
  const syrupAllowed=!isAcai&&['spanish','icedspanish','latte','icedlatte'].includes(id);
  $('customModal').dataset.product=id;
  $('syrupFieldset').hidden=!syrupAllowed;
  $('customCaramelPrice').hidden=!syrupAllowed;
  $('acaiBananaFieldset').hidden=!isAcai;
- $('customHint').textContent=isAcai?'اختر الأساي بالطريقة اللي تحبها':syrupAllowed?'اختر إضافات مشروبك':'اختر الإضافات التي تريدها مع المشروب';
+ $('customTitle').textContent=isSandwich?'خصص ساندويشك':'خصص مشروبك';
+ $('customModal').querySelector('.custom-eyebrow').textContent=isSandwich?'HIGHWAY 67 · YOUR SANDWICH':'HIGHWAY 67 · YOUR DRINK';
+ $('customHint').textContent=isSandwich?'اختار إضافات الساندويش':isAcai?'اختر الأساي بالطريقة اللي تحبها':syrupAllowed?'اختر إضافات مشروبك':'اختر الإضافات التي تريدها مع المشروب';
  document.querySelector('input[name="syrup"][value=""]').checked=true;
  document.querySelector('input[name="acaiBanana"][value="no"]').checked=true;
  const addons=isAcai?(p.addons||[]).filter(a=>a.name==='إكسترا زبدة الفول السوداني'):(p.addons||[]);
- $('extraOptions').querySelector('h3').textContent=isAcai?'زبدة الفول السوداني':'إضافات المشروب';
+ $('extraOptions').querySelector('h3').textContent=isSandwich?'إضافات الساندويش':isAcai?'زبدة الفول السوداني':'إضافات المشروب';
+ $('extraOptions').querySelector('.hint').textContent=isSandwich?'سعر كل إضافة يحتسب على كل ساندويش.':'سعر كل إضافة يحتسب على كل كوب.';
  $('extraOptions').hidden=!addons.length;
  $('extraOptionsList').innerHTML=addons.map(a=>{
   const choice=a.max_qty===1
    ?'<input type="checkbox" data-addon-choice="'+a.id+'" aria-label="'+esc(a.name)+'">'
    :'<input type="number" data-addon-choice="'+a.id+'" min="0" max="'+a.max_qty+'" step="1" value="0" aria-label="عدد '+esc(a.name)+'">';
-  return '<label class="custom-extra-option"><span><strong>'+esc(a.name)+'</strong><small class="'+(isAcai?'acai-price-positive':'')+'">+'+money(a.price_fils)+(isAcai?'':(a.max_qty===1?' · مرة واحدة':' · حد أقصى '+a.max_qty))+'</small></span>'+choice+'</label>';
+  const description=isSandwich?(a.name==='صوص حار (على جنب)'?'يقدم في علبة منفصلة على جنب':a.name==='إكسترا جبن'?'شريحتان من الجبن الأمريكي بدل شريحة واحدة':''):'';
+  return '<label class="custom-extra-option"><span><strong>'+esc(a.name)+'</strong>'+(description?'<small class="addon-description">'+esc(description)+'</small>':'')+'<small class="'+(isAcai||isSandwich?'acai-price-positive':'')+'">+'+money(a.price_fils)+(isAcai||isSandwich?'':(a.max_qty===1?' · مرة واحدة':' · حد أقصى '+a.max_qty))+'</small></span>'+choice+'</label>';
  }).join('');
  document.querySelectorAll('#extraOptionsList [data-addon-choice]').forEach(input=>input.addEventListener('change',updateCustomPrice));
  document.querySelectorAll('#extraOptionsList input[type=number]').forEach(input=>input.addEventListener('input',updateCustomPrice));
@@ -420,6 +427,44 @@ $('searchButton').onclick=()=>{$('searchbox').classList.toggle('visible');$('sea
 $('searchInput').addEventListener('input',e=>{search=normalized(e.target.value);renderCards()});
 $('searchInput').addEventListener('keydown',e=>{if(e.key==='Escape'){$('searchbox').classList.remove('visible');$('searchInput').value='';search='';renderCards()}});
 document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{selection=b.dataset.cat;document.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('active',x===b));renderCards()});
+
+const featureIds=['classic_crunch','acai_smoothie','mojito','smurfs_cake'];
+let featuredSignature='',featureDirection=1,featureResume=0,featureHovered=false;
+const featureRail=$('featuredRail');
+function featuredStep(direction){
+ if(!featureRail.children.length)return;
+ const first=featureRail.children[0],step=first.getBoundingClientRect().width+12;
+ featureRail.scrollBy({left:direction*step,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+function featureManual(direction){featureResume=Date.now()+12000;featureDirection=direction;featuredStep(direction)}
+$('featuredPrev').onclick=()=>featureManual(-1);
+$('featuredNext').onclick=()=>featureManual(1);
+featureRail.addEventListener('pointerdown',()=>featureResume=Date.now()+12000,{passive:true});
+featureRail.addEventListener('touchstart',()=>featureResume=Date.now()+12000,{passive:true});
+$('featured').addEventListener('mouseenter',()=>featureHovered=true);
+$('featured').addEventListener('mouseleave',()=>featureHovered=false);
+function renderFeatured(){
+ const items=featureIds.map(id=>products.find(p=>p.id===id)||(id==='smurfs_cake'?products.find(p=>['كيكة السنافر','كيك السنافر'].includes(p.name)):null)).filter(p=>p&&p.available);
+ const signature=JSON.stringify(items.map(p=>[p.id,p.name,p.image,finalPrice(p),isNew(p)]));
+ if(signature===featuredSignature)return;
+ featuredSignature=signature;
+ $('featured').hidden=!items.length;
+ const previous=featureRail.scrollLeft;
+ featureRail.innerHTML=items.map(p=>{
+  const launch=p.id==='classic_crunch'&&isNew(p);
+  return '<article class="featured-item'+(launch?' launch':'')+'"><div class="feature-photo"><img src="'+esc(img(p))+'" alt="'+esc(p.name)+'"></div><div class="feature-details"><span class="feature-pick">'+(launch?'جديد الآن':'الأكثر طلباً')+'</span><strong>'+esc(p.name)+'</strong>'+(launch?'<p>دجاج مقرمش، جبن أمريكي ذايب وخبز محمّص. جرّبه اليوم!</p>':'')+'<div class="feature-bottom"><span class="price">'+moneyHTML(finalPrice(p))+'</span><button type="button" class="feature-order" data-feature-add="'+esc(p.id)+'">اطلب الآن</button></div></div></article>';
+ }).join('');
+ featureRail.scrollLeft=previous;
+ featureRail.querySelectorAll('[data-feature-add]').forEach(b=>b.onclick=()=>{featureResume=Date.now()+12000;add(b.dataset.featureAdd,b)});
+}
+setInterval(()=>{
+ if(!featureRail.children.length||$('featured').hidden||document.hidden||featureHovered||$('featured').contains(document.activeElement)||Date.now()<featureResume||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const max=featureRail.scrollWidth-featureRail.clientWidth;
+ if(max<8)return;
+ if(featureRail.scrollLeft>=max-8)featureDirection=-1;
+ else if(featureRail.scrollLeft<=8)featureDirection=1;
+ featuredStep(featureDirection);
+},4500);
 function changeBanner(v){banner=(banner+v+3)%3;$('hero').classList.toggle('active-alt',banner>0);$('hero').querySelectorAll('.dots span').forEach((x,i)=>x.style.backgroundColor=i===banner?'#d6a352':'#fff')}
 $('prevBanner').onclick=()=>changeBanner(-1);$('nextBanner').onclick=()=>changeBanner(1);
 function remaining(iso){let sec=Math.max(0,Math.floor((Date.parse(iso)-Date.now())/1000));if(sec<=0)return 'انتهى العرض';let h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h>0?h+' ساعة و ':'')+m+' دقيقة و '+String(s).padStart(2,'0')+' ثانية'}
@@ -442,10 +487,10 @@ function renderPromos(){
 }
 async function refreshShift(){try{const res=await fetch('/api/shift',{cache:'no-store'});if(!res.ok)throw Error();const s=await res.json();const previousOpen=shopOpen;shopOpen=Boolean(s.open&&s.orders_enabled);$('storeStatus').textContent=shopOpen?'المقهى يستقبل الطلبات الآن — الدفع عند الاستلام':'استقبال الطلبات متوقف حالياً؛ تقدر تتصفح القائمة';if(previousOpen!==shopOpen)renderCart()}catch{$('storeStatus').textContent='تعذر التحقق من حالة استقبال الطلبات'}}
 async function load(){try{const r=await fetch('/api/products',{cache:'no-store'});if(!r.ok)throw Error();const result=await r.json();const fresh=result.products||[];
-  const oldProducts=JSON.stringify(products.map(p=>[p.id,p.available,p.price_fils,p.final_price_fils,p.name,p.image]));
-  const newProducts=JSON.stringify(fresh.map(p=>[p.id,p.available,p.price_fils,p.final_price_fils,p.name,p.image]));
+  const oldProducts=JSON.stringify(products.map(p=>[p.id,p.available,p.price_fils,p.final_price_fils,p.name,p.image,p.new_until,JSON.stringify(p.addons)]));
+  const newProducts=JSON.stringify(fresh.map(p=>[p.id,p.available,p.price_fils,p.final_price_fils,p.name,p.image,p.new_until,JSON.stringify(p.addons)]));
   products=fresh;promotions=result.promotions||[];
   if(oldProducts!==newProducts){renderCards();renderCart()}
-  renderPromos();await refreshShift()}catch(err){$('sections').innerHTML='<p class="blank">تعذر تحميل المنتجات. حدّث الصفحة وحاول مرة ثانية.</p>'}}
+  renderFeatured();renderPromos();await refreshShift()}catch(err){$('sections').innerHTML='<p class="blank">تعذر تحميل المنتجات. حدّث الصفحة وحاول مرة ثانية.</p>'}}
 setInterval(()=>{renderAcaiHero();document.querySelectorAll('[data-until]').forEach(x=>x.textContent='باقي '+remaining(x.dataset.until));if(promotions.some(p=>Date.parse(p.expires_at)<=Date.now())){promotions=promotions.filter(p=>Date.parse(p.expires_at)>Date.now());renderPromos()}},1000);
-setInterval(refreshShift,15000);setInterval(load,20000);refreshReviewReminder();load();
+setInterval(renderFeatured,30000);setInterval(refreshShift,15000);setInterval(load,20000);refreshReviewReminder();load();
