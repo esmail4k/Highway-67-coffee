@@ -236,7 +236,41 @@ html[dir="ltr"] .promoCard .timer{direction:ltr}
 #orderDetailsError{font-size:12px;color:#3b7251;min-height:12px}
 #saveOrderDetails{background:#8d6a3a!important;font-size:13px}
 </style>
-</head><body data-language-page="customer">
+<style>
+/* Featured picks: matching the menu's warm gold palette, touch-friendly horizontal carousel. */
+.featured[hidden]{display:none!important}
+.featured{max-width:100%;margin:14px 0 13px;padding:0 2px}
+.featured-heading{display:flex;align-items:center;justify-content:space-between;margin:0 3px 9px;gap:12px}
+.featured-heading h2{margin:0;font-size:19px;line-height:1.2;color:#3d2a17;display:flex;align-items:center;gap:7px}
+.featured-heading h2:before{content:"★";color:#b38642;font-size:22px}
+.featured-controls{display:flex;gap:7px;direction:ltr}
+.featured-controls button{border:1px solid #dfcbb1;border-radius:50%;width:34px;height:34px;background:#fff;color:#795626;font-size:21px;line-height:1;cursor:pointer}
+.featured-controls button:focus-visible,.feature-order:focus-visible{outline:2px solid #8c652e;outline-offset:2px}
+.featured-rail{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#cbb58f transparent;direction:ltr;padding:2px 2px 6px}
+.featured-item{box-sizing:border-box;scroll-snap-align:start;flex:0 0 clamp(285px,32vw,466px);min-width:0;display:flex;align-items:center;gap:13px;padding:13px 15px;border:1px solid #e6dac9;border-radius:17px;background:#fff;box-shadow:0 3px 10px #4a32100a;direction:rtl}
+html[dir=ltr] .featured-item{direction:ltr}
+.featured-item.launch{border:1.5px solid #b98d50;background:linear-gradient(115deg,#fff 58%,#f9f0df)}
+.feature-photo{width:112px;height:114px;flex:none;background:transparent;overflow:hidden;border-radius:12px}
+.feature-photo img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.feature-details{display:flex;flex:1;flex-direction:column;gap:7px;min-width:0}
+.feature-pick{color:#8b672e;font-size:11px;font-weight:800;line-height:1.2}
+.feature-pick:before{content:"★ ";color:#b38642}
+.featured-item.launch .feature-pick{color:#386039;font-size:12px}
+.featured-item.launch .feature-pick:before{content:"✦ "}
+.feature-details>strong{font-size:17px;line-height:1.25;color:#2b2117}
+.feature-details>p{color:#64543c;font-size:11px;line-height:1.5;margin:0}
+.feature-bottom{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.feature-bottom .price{font-size:17px;white-space:nowrap;color:#78531d;font-weight:900}
+.feature-order{background:#b38642;border:0;border-radius:20px;color:white;font-size:12px;font-weight:800;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.feature-order:hover{background:#966e35}
+.price-amount{display:inline-block;white-space:nowrap;unicode-bidi:isolate}
+.price-decimal{font-size:.8em;vertical-align:baseline;font-weight:inherit}
+.price-currency{font-size:.76em}
+.menu-new-label{display:inline-block;font-size:10px;font-weight:800;color:#386039;margin:2px 0}
+.addon-description{display:block;font-size:11px!important;line-height:1.5;color:#6a5847!important;font-weight:400!important;margin:3px 0}
+@media(max-width:600px){.featured{margin:10px 0 9px}.featured-item{flex-basis:83%;gap:10px;padding:10px 11px;min-height:147px}.feature-photo{width:90px;height:100px}.feature-details>strong{font-size:15px}.feature-bottom .price{font-size:15px}.feature-order{font-size:11px;padding:7px 10px}.featured-heading h2{font-size:17px}.featured-controls button{width:30px;height:30px}}
+@media(prefers-reduced-motion:reduce){.featured-rail{scroll-behavior:auto!important}}
+</style></head><body data-language-page="customer">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs>
 <symbol id="i-cup" viewBox="0 0 28 28"><path d="M5 11h17v7a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7zm17 2h3a3 3 0 0 1-3 6M2 25h23M10 2c4 3-3 4 0 7m7-7c4 3-3 4 0 7"/></symbol>
 <symbol id="i-cold" viewBox="0 0 28 28"><path d="M7 8h16l-2 17H10L7 8zM4 8h22M14 2l5 6M13 15l2 2-2 2m4 1h2"/></symbol>
@@ -251,12 +285,12 @@ html[dir="ltr"] .promoCard .timer{direction:ltr}
 </div><div class="review-reminder" id="reviewReminder" hidden>
   <div><strong>كيف كان طلبك الأخير؟</strong><p>تقدر تقيّم تجربتك من 10 في أقل من دقيقة، أو تتجاهل هالرسالة.</p></div>
   <div class="review-reminder-actions"><button type="button" id="resumeReview">قيّم الطلب</button><button type="button" id="dismissReview">لاحقاً</button></div>
-</div><main id="menu"><div class="hero" id="hero"><div class="acai-hero" id="acaiHero" hidden>
+</div><main id="menu"><section id="featured" class="featured" aria-label="الأكثر طلباً" hidden><div class="featured-heading"><h2>الأكثر طلباً</h2><div class="featured-controls"><button type="button" id="featuredPrev" aria-label="السابق">‹</button><button type="button" id="featuredNext" aria-label="التالي">›</button></div></div><div id="featuredRail" class="featured-rail"></div></section><div class="hero" id="hero"><div class="acai-hero" id="acaiHero" hidden>
 <div class="acai-hero-photo"><img src="/assets/acai-smoothie.jpg" alt="سموذي أساي من Highway 67"></div>
 <div class="acai-hero-info"><span class="acai-hero-tag">عرض مميز - آخر ساعة</span><h2>سموذي أساي</h2><p>Acai Smoothie</p><div class="acai-hero-prices"><del>20 AED</del><strong>15 AED</strong></div><div class="acai-hero-clock">ينتهي العرض الساعة 11:00 مساءً <b id="acaiHeroTimer"></b></div></div></div><picture><img src="assets/hero.webp" alt="Highway 67 Coffee — قهوة وكرواسون"/></picture><div class="hero-cover"><div><h1>HIGHWAY 67</h1><small>COFFEE</small><p>Coffee · Croissants · More</p></div><img src="assets/iced.webp" alt="Highway 67 Iced Coffee"></div><button class="previous" id="prevBanner" aria-label="الصورة السابقة">›</button><button class="next" id="nextBanner" aria-label="الصورة التالية">‹</button><div class="dots" aria-hidden="true"><span></span><span></span><span></span></div></div>
 <div class="welcome-note" role="note"><span>نحن كوفي جديد ونسعد بزيارتكم! تحتاج مساعدة في اختيار طلبك؟ كلم النادلة، وبتساعدك بكل سرور.</span></div>
 <section class="offers" id="offers" aria-label="العروض الحالية" hidden></section>
-<div class="tabs"><button class="tab active" data-cat="all"><svg><use href="#i-all"/></svg>الكل</button><button class="tab" data-cat="Hot Drinks"><svg><use href="#i-cup"/></svg>المشروبات الساخنة</button><button class="tab" data-cat="Cold Drinks"><svg><use href="#i-cold"/></svg>المشروبات الباردة</button><button class="tab" data-cat="Croissants"><svg><use href="#i-crois"/></svg>الكرواسون</button></div><div id="sections"></div><div class="footer" id="about"><b>HIGHWAY 67 COFFEE</b> — AL AIN, UAE<br>COFFEE ON THE ROAD</div></main>
+<div class="tabs"><button class="tab active" data-cat="all"><svg><use href="#i-all"/></svg>الكل</button><button class="tab" data-cat="Hot Drinks"><svg><use href="#i-cup"/></svg>المشروبات الساخنة</button><button class="tab" data-cat="Cold Drinks"><svg><use href="#i-cold"/></svg>المشروبات الباردة</button><button class="tab" data-cat="Croissants"><svg><use href="#i-crois"/></svg>الكرواسون</button><button class="tab" data-cat="Sandwiches"><svg><use href="#i-crois"/></svg>الساندويشات</button></div><div id="sections"></div><div class="footer" id="about"><b>HIGHWAY 67 COFFEE</b> — AL AIN, UAE<br>COFFEE ON THE ROAD</div></main>
 <div id="customOverlay" class="custom-overlay" hidden></div>
 <section id="customModal" class="custom-modal" role="dialog" aria-modal="true" aria-labelledby="customTitle" hidden>
   <div class="custom-head"><div><span class="custom-eyebrow">HIGHWAY 67 · YOUR DRINK</span><h2 id="customTitle">خصص مشروبك</h2></div><button id="closeCustom" type="button" class="custom-close" aria-label="إغلاق">×</button></div>
@@ -336,4 +370,4 @@ html[dir="ltr"] .promoCard .timer{direction:ltr}
   <div class="feedback-actions"><button type="button" id="sendFeedback">إرسال التقييم</button><button type="button" id="skipFeedback">لاحقاً</button></div>
 </section><button class="checkout" id="newOrder" type="button">الرجوع للقائمة</button></div>
 </aside><div class="toast" id="toast"></div>
-<script src="/i18n.js?v=19" defer></script><script src="/app.js?v=19" defer></script></body></html>
+<script src="/i18n.js?v=20" defer></script><script src="/app.js?v=20" defer></script></body></html>
