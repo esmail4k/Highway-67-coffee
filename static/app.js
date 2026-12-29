@@ -175,7 +175,7 @@ function openCustomizer(id,source){
   const choice=a.max_qty===1
    ?'<input type="checkbox" data-addon-choice="'+a.id+'" aria-label="'+esc(a.name)+'">'
    :'<input type="number" data-addon-choice="'+a.id+'" min="0" max="'+a.max_qty+'" step="1" value="0" aria-label="عدد '+esc(a.name)+'">';
-  const description=isSandwich?(a.name==='صوص حار (على جنب)'?'يقدم في علبة منفصلة على جنب':a.name==='إكسترا جبن'?'شريحتان من الجبن الأمريكي بدل شريحة واحدة':''):'';
+  const description=isSandwich?(a.name==='إكسترا جبن'?'شريحتان من الجبن الأمريكي بدل شريحة واحدة':''):'';
   return '<label class="custom-extra-option"><span><strong>'+esc(a.name)+'</strong>'+(description?'<small class="addon-description">'+esc(description)+'</small>':'')+'<small class="'+(isAcai||isSandwich?'acai-price-positive':'')+'">+'+money(a.price_fils)+(isAcai||isSandwich?'':(a.max_qty===1?' · مرة واحدة':' · حد أقصى '+a.max_qty))+'</small></span>'+choice+'</label>';
  }).join('');
  document.querySelectorAll('#extraOptionsList [data-addon-choice]').forEach(input=>input.addEventListener('change',updateCustomPrice));
