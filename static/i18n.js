@@ -339,6 +339,17 @@
     if (!translated) return source;
     return leading + translated + trailing;
   }
+  [
+    ['الساندويشات','Sandwiches'],['ساندويشات','Sandwiches'],['كلاسيك كرانش','Classic Crunch'],
+    ['الأكثر طلباً','Best Sellers'],['جديد الآن','New Arrival'],['اطلب الآن','Order Now'],
+    ['دجاج مقرمش، جبن أمريكي ذايب وخبز محمّص. جرّبه اليوم!','Crispy chicken, melted American cheese and toasted bread. Try it today!'],
+    ['صوص حار (على جنب)','Spicy Sauce (on the side)'],['إكسترا جبن','Extra Cheese'],
+    ['يقدم في علبة منفصلة على جنب','Served in a separate container on the side'],
+    ['شريحتان من الجبن الأمريكي بدل شريحة واحدة','Two slices of American cheese instead of one'],
+    ['خصص ساندويشك','Customize your sandwich'],['اختار إضافات الساندويش','Choose your sandwich extras'],
+    ['إضافات الساندويش','Sandwich extras'],['سعر كل إضافة يحتسب على كل ساندويش.','Each extra is charged per sandwich.'],
+    ['السابق','Previous'],['التالي','Next']
+  ].forEach(function(x){pair(x[0],x[1]);});
   var texts = new WeakMap(), attrs = new WeakMap();
   function visitText(node) {
     if (!node || !node.parentElement) return;
