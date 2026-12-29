@@ -444,15 +444,15 @@ featureRail.addEventListener('touchstart',()=>featureResume=Date.now()+12000,{pa
 $('featured').addEventListener('mouseenter',()=>featureHovered=true);
 $('featured').addEventListener('mouseleave',()=>featureHovered=false);
 function renderFeatured(){
- const items=featureIds.map(id=>products.find(p=>p.id===id)||(id==='smurfs_cake'?products.find(p=>['كيكة السنافر','كيك السنافر'].includes(p.name)):null)).filter(p=>p&&p.available);
- const signature=JSON.stringify(items.map(p=>[p.id,p.name,p.image,finalPrice(p),isNew(p)]));
+ const items=featureIds.map(id=>products.find(p=>p.id===id)||(id==='smurfs_cake'?products.find(p=>['كيكة السنافر','كيك السنافر'].includes(p.name)):null)).filter(Boolean);
+ const signature=JSON.stringify(items.map(p=>[p.id,p.name,p.image,p.available,finalPrice(p),isNew(p)]));
  if(signature===featuredSignature)return;
  featuredSignature=signature;
  $('featured').hidden=!items.length;
  const previous=featureRail.scrollLeft;
  featureRail.innerHTML=items.map(p=>{
   const launch=p.id==='classic_crunch'&&isNew(p);
-  return '<article class="featured-item'+(launch?' launch':'')+'"><div class="feature-photo"><img src="'+esc(img(p))+'" alt="'+esc(p.name)+'"></div><div class="feature-details"><span class="feature-pick">'+(launch?'جديد الآن':'الأكثر طلباً')+'</span><strong>'+esc(p.name)+'</strong>'+(launch?'<p>دجاج مقرمش، جبن أمريكي ذايب وخبز محمّص. جرّبه اليوم!</p>':'')+'<div class="feature-bottom"><span class="price">'+moneyHTML(finalPrice(p))+'</span><button type="button" class="feature-order" data-feature-add="'+esc(p.id)+'">اطلب الآن</button></div></div></article>';
+  return '<article class="featured-item'+(launch?' launch':'')+(p.available?'':' unavailable')+'"><div class="feature-photo"><img src="'+esc(img(p))+'" alt="'+esc(p.name)+'"></div><div class="feature-details"><span class="feature-pick">'+(launch?'جديد الآن':'الأكثر طلباً')+'</span><strong>'+esc(p.name)+'</strong>'+(launch?'<p>دجاج مقرمش، جبن أمريكي ذايب وخبز محمّص. جرّبه اليوم!</p>':'')+'<div class="feature-bottom"><span class="price">'+moneyHTML(finalPrice(p))+'</span><button type="button" class="feature-order" data-feature-add="'+esc(p.id)+'" '+(p.available?'':'disabled aria-disabled="true"')+'>'+(p.available?'اطلب الآن':'غير متوفر')+'</button></div></div></article>';
  }).join('');
  featureRail.scrollLeft=previous;
  featureRail.querySelectorAll('[data-feature-add]').forEach(b=>b.onclick=()=>{featureResume=Date.now()+12000;add(b.dataset.featureAdd,b)});
